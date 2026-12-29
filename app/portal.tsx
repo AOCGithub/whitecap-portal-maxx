@@ -18,6 +18,7 @@ export default async function Portal({ path }: { path: string }) {
           key={user.actor + path}
           section={section}
           {...user}
+          aiAvailable={store.persistent && !!process.env.OPENAI_API_KEY?.trim()}
           persistent={store.persistent}
           initial={initial}
         />

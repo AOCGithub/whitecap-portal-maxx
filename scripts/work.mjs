@@ -9,7 +9,8 @@ export async function scoped(db, uid, fn) {
     return fn(tx);
   });
 }
-export async function perform(tx, uid, command = {}) {
+export async function perform(tx, uid, command = {}, guideOnly = false) {
+  if (guideOnly && command.type !== undefined) throw Error("Read only");
   const rows = async (query, params = []) =>
     (await tx.query(query, params)).rows;
   const memberships = await rows(
@@ -67,16 +68,19 @@ export async function perform(tx, uid, command = {}) {
       [org],
     ),
     resources: await rows(
-      "select title,content,cap_allowed,source_url from maxx.resources where org_id=$1 order by title",
+      "select title,content,cap_allowed,source_url from maxx.resources where org_id=$1" +
+        (guideOnly ? " and published and cap_allowed" : "") +
+        " order by title",
       [org],
     ),
-    messages: peer
-      ? (
-          await rows(
-            "select id,body,sender_id=$2 as mine from maxx.messages where org_id=$1 and ((sender_id=$2 and recipient_id=$3) or (sender_id=$3 and recipient_id=$2)) order by created_at desc,id desc limit 50",
-            [org, uid, peer.peer_id],
-          )
-        ).reverse()
-      : [],
+    messages:
+      !guideOnly && peer
+        ? (
+            await rows(
+              "select id,body,sender_id=$2 as mine from maxx.messages where org_id=$1 and ((sender_id=$2 and recipient_id=$3) or (sender_id=$3 and recipient_id=$2)) order by created_at desc,id desc limit 50",
+              [org, uid, peer.peer_id],
+            )
+          ).reverse()
+        : [],
   };
 }

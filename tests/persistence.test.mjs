@@ -48,7 +48,21 @@ test("persistent portal with restricted role and database restart", async (t) =>
   const saved = await authorized(db, token, client);
   assert.ok(saved.tasks[0].done);
   assert.equal(saved.messages.at(-1).body, "Persist this");
+  const profile = await authorized(db, token);
+  const guide = await authorized(db, token, client, undefined, profile);
+  assert.equal(guide.messages.length, 0);
+  assert.ok(guide.resources.length > 0);
+  assert.ok(guide.resources.every((row) => row.cap_allowed));
+  assert.ok(!guide.resources.some((row) => row.title.includes("kickoff")));
+  await assert.rejects(
+    authorized(db, token, client, undefined, { ...profile, employee: true }),
+  );
+  await assert.rejects(
+    authorized(db, token, client, undefined, { ...profile, org: "other" }),
+  );
+  await assert.rejects(authorized(db, second, client, undefined, profile));
   await revoke(db, token);
+  await assert.rejects(authorized(db, token, client, undefined, profile));
   await assert.rejects(authorized(db, token, client));
   assert.ok(await authenticate(db, a.email, a.password));
   await db.exec(

@@ -1,7 +1,7 @@
 import { session, login, revoke } from "./sessions.mjs";
 import { perform } from "./work.mjs";
 
-export async function authorized(db, token, actor, command) {
+export async function authorized(db, token, actor, command, guideFor) {
   return db.transaction(async (tx) => {
     const u = await session(tx, token);
     if (!u || (actor && actor !== u.id)) throw Error("Invalid session");
@@ -12,6 +12,15 @@ export async function authorized(db, token, actor, command) {
     );
     if (rows.length !== 1) throw Error("Invalid membership");
     const m = rows[0];
+    if (guideFor) {
+      if (
+        !actor ||
+        guideFor.org !== m.org_id ||
+        guideFor.employee !== (m.kind === "employee")
+      )
+        throw Error("Membership changed");
+      return perform(tx, u.id, undefined, true);
+    }
     if (actor) return perform(tx, u.id, command);
     return {
       actor: u.id,

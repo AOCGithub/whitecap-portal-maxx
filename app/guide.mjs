@@ -36,12 +36,8 @@ const examples = {
     "show my active role",
     "what are my responsibilities",
   ],
-  kickoff: [
-    "how do I prepare for kickoff",
-    "when is my kickoff",
-    "kickoff time",
-    "when is my meeting",
-  ],
+  prepare: ["how do I prepare for kickoff", "kickoff preparation"],
+  kickoff: ["when is my kickoff", "kickoff time", "when is my meeting"],
   training: [
     "training",
     "where is my lesson",
@@ -113,6 +109,9 @@ export function classify(q) {
   return label;
 }
 export function answerFor(question, employee, data) {
+  return answerTopic(classify(question), employee, data);
+}
+export function answerTopic(intent, employee, data) {
   const guide = employee ? "/resources" : "/documents";
   const result = (text, path, label) => ({ text, path, label });
   const fallback = result(
@@ -135,7 +134,7 @@ export function answerFor(question, employee, data) {
       publicLink ? "Whitecap reference" : "Open guide",
     );
   };
-  const intent = classify(question);
+
   const task = (category) => data.tasks.find((t) => t.category === category);
   switch (intent) {
     case "next": {
@@ -190,6 +189,8 @@ export function answerFor(question, employee, data) {
           )
         : fallback;
     }
+    case "prepare":
+      return employee ? article("How do I prepare for kickoff?") : fallback;
     case "kickoff":
       return employee && task("kickoff")?.details
         ? result(

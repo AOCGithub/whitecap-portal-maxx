@@ -4,9 +4,18 @@ import { Mark } from "./mark";
 import { askCap } from "./actions";
 type Turn = {
   question: string;
-  reply: { text: string; path: string; label: string } | null;
+  reply: Awaited<ReturnType<typeof askCap>>;
 };
-export function Cap({ actor, employee }: { actor: string; employee: boolean }) {
+export function Cap({
+  actor,
+  employee,
+  aiAvailable,
+}: {
+  actor: string;
+  employee: boolean;
+  aiAvailable: boolean;
+}) {
+  const [ai, enable] = useState(false);
   const [query, write] = useState("");
   const [turns, history] = useState<Turn[]>([]);
   const [pending, wait] = useState(false);
@@ -22,7 +31,7 @@ export function Cap({ actor, employee }: { actor: string; employee: boolean }) {
     write("");
     let reply = null;
     try {
-      reply = await askCap(actor, question);
+      reply = await askCap(actor, question, ai);
     } catch {}
     history((prev) => [...prev.slice(-4), { question, reply }]);
     wait(false);
@@ -32,8 +41,19 @@ export function Cap({ actor, employee }: { actor: string; employee: boolean }) {
     <section className="card cap" aria-label="CAP assistant">
       <h2>
         <Mark />
-        Ask CAP <small>Workspace guide</small>
+        Ask CAP <small>{ai ? "AI assisted" : "Workspace guide"}</small>
       </h2>
+      {aiAvailable && (
+        <label className="cap-option">
+          <input
+            type="checkbox"
+            checked={ai}
+            disabled={pending}
+            onChange={(e) => enable(e.target.checked)}
+          />
+          <span>Use OpenAI for my questions. Keep private details out.</span>
+        </label>
+      )}
       {!turn && !pending ? (
         <>
           <p>Ask about your tasks, schedule or team.</p>
@@ -52,6 +72,13 @@ export function Cap({ actor, employee }: { actor: string; employee: boolean }) {
           turn && (
             <div className="answer">
               <b>{turn.question}</b>
+              {turn.reply && (
+                <div className="cap-source">
+                  {turn.reply.ai
+                    ? "OpenAI matched · Workspace answer"
+                    : "Local guide"}
+                </div>
+              )}
               <p>
                 {turn.reply?.text ??
                   "Unable to verify your session. Refresh and sign in again."}
@@ -69,6 +96,24 @@ export function Cap({ actor, employee }: { actor: string; employee: boolean }) {
                   <ArrowUpRight />
                 </a>
               )}
+              {turn.reply?.extra && (
+                <>
+                  <p>{turn.reply.extra.text}</p>
+                  <a
+                    className="cap-link"
+                    rel="noreferrer"
+                    href={turn.reply.extra.path}
+                    target={
+                      turn.reply.extra.path.startsWith("https:")
+                        ? "_blank"
+                        : undefined
+                    }
+                  >
+                    {turn.reply.extra.label}
+                    <ArrowUpRight />
+                  </a>
+                </>
+              )}
               {turns.length > 1 && (
                 <details>
                   <summary>Earlier questions</summary>
@@ -76,7 +121,7 @@ export function Cap({ actor, employee }: { actor: string; employee: boolean }) {
                     <p key={i}>
                       <b>{t.question}</b>
                       <br />
-                      {t.reply?.text}
+                      {t.reply?.text} {t.reply?.extra?.text}
                     </p>
                   ))}
                 </details>

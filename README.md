@@ -19,6 +19,18 @@ Open http://127.0.0.1:3000 and sign in with client@example.test or employee@exam
 
 The dedicated maxx_portal role connects through the Supabase session pooler. The portal does not use the shared Supabase Auth directory or expose a schema through the Data API. Portal account password hashes use salted scrypt and only token digests are stored for sessions. Only fictional data is authorized for this test. Production needs access review, recovery and rotation procedures, and hosted testing.
 
+## CAP with OpenAI
+
+In the project root, add one line to the existing ignored `.env.local` file. Replace the placeholder locally and keep MAXX_DB_PASSWORD unchanged.
+
+```dotenv
+OPENAI_API_KEY=replace_with_your_project_key
+```
+
+Restart `npm run portal`. In Ask CAP, check **Use OpenAI for my questions**. Use synthetic questions only. A client can ask “What stage is hiring at and who can I contact?” An employee can ask “When is my kickoff and what training is pending?” Look for **OpenAI matched · Workspace answer**. **Local guide** means the local matcher handled the question. This can happen when the option is off, the request is filtered, the provider is unavailable or the rate limit is reached.
+
+Only the current typed question goes to OpenAI with fixed instructions and a topic list. Never enter confidential information. The filter cannot detect every sensitive input. The [Responses API](https://developers.openai.com/api/docs/guides/structured-outputs/) uses gpt-4.1-mini with store disabled. This setting does not guarantee zero provider retention. No conversation history, credentials from the database, or retrieved records are added to the question. The browser receives local answers and links, never model-generated SQL, URLs or commands. API usage may incur charges. Turn off the checkbox for local matching, or remove the key and restart to disable the option for everyone.
+
 ## Disposable local demo
 
 Install Node.js 24 and Git. Use a new folder for a fresh clone.
@@ -40,7 +52,7 @@ Open a second private window to use both roles at once. Review the client brief,
 - All portal tables are in maxx. The local harness substitutes maxx.uid() for the hosted identity helper and uses a transaction-local user ID. All application queries run as the restricted test role. Only the setup process seeds the database. Auth and application records stay local.
 - **No cloud setup commands.** Files 001 and 002 record the previously applied foundation and read policies. File 005 is the already applied hosted migration and includes the private tables described in 004. Do not run either again. File 003 is exclusively for the disposable local harness. It depends on its local identity function. Do not run the demo SQL on Supabase. No hosted settings or shared accounts are needed. The live path above is separate from this demo.
 - **Navigation** uses separate URLs for hiring, team and documents for clients, assignment, training and resources for employees, and messages for both. The server checks membership and permitted routes before loading the workspace. On small or short screens the header menu replaces the sidebar.
-- **CAP** matches questions on the server against example phrases and selects a fixed response using current tasks, seats, contact or permitted articles. Answers link to relevant pages. The last five questions stay in component memory until cleared or the page changes. No external AI provider receives questions. CAP cannot change records or grant permission to use client data.
+- **CAP** matches questions on the server against example phrases and selects a fixed response using current tasks, seats, contact or permitted articles. Answers link to relevant pages. The last five questions stay in component memory until cleared or the page changes. The disposable demo always uses the local matcher. The persistent portal supports optional AI topic selection as described above. CAP cannot change records or grant permission to use client data.
 
 [Requirements, limitations and test evidence](VERIFICATION.md)
 

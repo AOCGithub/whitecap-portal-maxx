@@ -833,3 +833,7 @@ button:disabled{opacity:.65}
 .cap summary{cursor:pointer;font-size:14px}
 .dashboard-main .cap form{min-width:0}
 a.primary { display:inline-flex; align-items:center; justify-content:center; gap:12px; text-decoration:none; min-height:44px; }
+.cap .cap-option {display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:13px;line-height:1.5;text-transform:none;letter-spacing:normal;color:var(--muted);margin:10px 0}
+.cap .cap-option input {flex:none;width:17px;height:17px;margin:2px 0;accent-color:var(--cyan)}
+.cap-source {font-size:12px;margin:6px 0;color:var(--cyan)}
+.cap .answer {overflow-wrap:anywhere}

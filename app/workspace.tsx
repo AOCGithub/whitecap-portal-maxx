@@ -33,6 +33,7 @@ export default function Workspace({
   employee,
   person,
   actor,
+  aiAvailable,
   persistent,
   initial,
 }: {
@@ -40,6 +41,7 @@ export default function Workspace({
   employee: boolean;
   person: string;
   actor: string;
+  aiAvailable: boolean;
   persistent: boolean;
   initial: Data;
 }) {
@@ -500,6 +502,7 @@ export default function Workspace({
             </>
           )}
           <Cap
+            aiAvailable={aiAvailable}
             key={JSON.stringify(data.tasks.map((task) => task.done))}
             actor={actor}
             employee={employee}

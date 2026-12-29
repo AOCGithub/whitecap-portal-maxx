@@ -25,3 +25,10 @@ export async function state(
   if (!actor) throw Error("Missing actor");
   return authorized(db(), token, actor, command) as Promise<Data>;
 }
+
+export async function guideState(
+  token: string,
+  user: { actor: string; org: string; employee: boolean },
+): Promise<Data> {
+  return authorized(db(), token, user.actor, undefined, user) as Promise<Data>;
+}

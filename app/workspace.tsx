@@ -218,6 +218,7 @@ export default function Workspace({
           <h1>
             {employee ? "Hello" : "Welcome back"}, {person.split(" ")[0]}
           </h1>
+          <div className="dashboard-top">
           <section className="hero">
             <div className="copy">
               <label>
@@ -255,7 +256,9 @@ export default function Workspace({
               </button>
             </div>
           </section>
-          <div className="gridbox">
+          <Cap data={data} />
+          </div>
+          <div className={`gridbox dashboard-details ${employee ? "employee-details" : "client-details"}`}>
             <div className="stack">
               <section className="card work">
                 <h2>{employee ? "Today’s checklist" : "Hiring progress"}</h2>
@@ -298,7 +301,6 @@ export default function Workspace({
               </section>
               {!panel && notice}
             </div>
-            <Cap data={data} />
           </div>
           <footer>
             {persistent

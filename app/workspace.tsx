@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import {
   House,
   Users,
@@ -173,14 +174,14 @@ export default function Workspace({
         {nav.map((title, i) => {
           const Icon = icons[i];
           return (
-            <a
+            <Link
               key={title}
               href={href(title)}
               aria-current={section === title ? "page" : undefined}
             >
               <Icon />
               {title}
-            </a>
+            </Link>
           );
         })}
       </nav>
@@ -280,7 +281,7 @@ export default function Workspace({
                         ? "Read the next steps before authorizing recruitment."
                         : `Check the skills, hours and priorities for your ${seat?.title ?? "role"}.`}
                   </p>
-                  <a className="primary" href={href(action)}>
+                  <Link className="primary" href={href(action)}>
                     {employee
                       ? training?.done
                         ? "View assignment"
@@ -289,7 +290,7 @@ export default function Workspace({
                         ? "View documents"
                         : "Review brief"}
                     <ArrowRight />
-                  </a>
+                  </Link>
                 </div>
               </section>
               <div className="gridbox">
@@ -323,9 +324,9 @@ export default function Workspace({
             <>
               <h1>{panel}</h1>
               <article className="card detail">
-                <a className="back" href="/">
+                <Link className="back" href="/">
                   ← Back to dashboard
-                </a>
+                </Link>
                 {notice}
                 {panel === "Hiring" && (
                   <>

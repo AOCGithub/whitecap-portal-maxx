@@ -1,4 +1,6 @@
 "use server";
+import { currentUser } from "./auth";
+import { answerFor } from "./guide.mjs";
 import * as store from "./persistent";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -83,6 +85,33 @@ export async function submit(actor: string, command: Command) {
   if (!(await sameOrigin())) return null;
   try {
     return await loadWorkspace(actor, command);
+  } catch {
+    return null;
+  }
+}
+
+export async function askCap(actor: string, question: string) {
+  if (
+    !(await sameOrigin()) ||
+    typeof actor !== "string" ||
+    !actor ||
+    typeof question !== "string" ||
+    !question.trim() ||
+    question.length > 180
+  )
+    return null;
+  try {
+    const user = await currentUser();
+    if (!user || user.actor !== actor) return null;
+    const { resources, tasks, seats, contact } = await loadWorkspace(
+      user.actor,
+    );
+    return answerFor(question, user.employee, {
+      resources: resources.filter((r) => r.cap_allowed),
+      tasks,
+      seats,
+      contact,
+    });
   } catch {
     return null;
   }

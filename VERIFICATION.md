@@ -31,3 +31,9 @@ A production release still requires an authorized identity and storage path cons
 The new [restart test](tests/persistence.test.mjs) uses local PostgreSQL via PGlite, the hosted SQL and the restricted role. It closes and reopens the database, checks the session, saved work and messages, and tests logout and deactivation. Node reported 21 passes. The Chromium walkthrough also passed with simulated LastPass icon insertion during page load. The login fields mount after hydration. The real extension was not installed in the test browser.
 
 Connecting from the developer's machine through the Supabase pooler still requires local setup. Do not report that connection as verified until the CLI and portal checks succeed.
+
+## Step 2.5 — Navigation and CAP
+
+The local Chromium walkthrough covered both dashboards and all eight role-specific page visits, including Messages for each role. Widths ranged from 320 to 1861 pixels. The visible sidebar and logo fit their containers. The client reviewed and reopened a brief with browser Back. The employee received a test message, completed training, opened the assignment and signed out. Direct client access to /training and employee access to /hiring returned 404. After sign-out, /assignment showed the login screen.
+
+The local suite reported 24 passes. [CAP tests](tests/guide.test.mjs) cover role-specific links, completed tasks, unsupported questions and article restrictions. Server-side matching uses weighted word overlap against example questions. Ambiguous questions may match the wrong topic. CAP does not perform actions or provide generative chat. Before a live pilot, validate the sample guidance with Whitecap, review the identity and MFA requirements, and repeat the two-role walkthrough against the target environment. These tests used synthetic data locally.

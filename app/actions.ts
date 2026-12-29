@@ -1,7 +1,7 @@
 "use server";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { cookieName, identity, provider, live } from "./auth";
+import { loadWorkspace, cookieName, identity, provider, live } from "./auth";
 
 async function sameOrigin() {
   const h = await headers();
@@ -66,4 +66,14 @@ export async function signOut() {
     }
   }
   redirect("/");
+}
+
+import type { Command } from "./model";
+export async function submit(actor: string, command: Command) {
+  if (!(await sameOrigin())) return null;
+  try {
+    return await loadWorkspace(actor, command);
+  } catch {
+    return null;
+  }
 }

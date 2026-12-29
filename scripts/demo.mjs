@@ -2,8 +2,10 @@
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
-import { fixtures, id, asUser } from "./fixtures.mjs";
+import { work } from "./work.mjs";
+import { fixtures, id, asUser, demoData } from "./fixtures.mjs";
 const db = await fixtures();
+await demoData(db);
 const random = () => randomBytes(18).toString("base64url");
 const accounts = ["client", "employee", "inactive"].map((role, i) => ({
   id: id(i === 2 ? 4 : i + 1),
@@ -55,6 +57,16 @@ const server = createServer(async (req, res) => {
     const session = tokens.get(token);
     if (!session || session.expires < Date.now()) return deny();
     const { user } = session;
+    if (pathname === "/work" && req.method === "POST") {
+      let body = "";
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 4096) return deny();
+      }
+      const { actor, command } = JSON.parse(body);
+      if (actor !== user.id) return deny();
+      return send(200, await work(db, user.id, command));
+    }
     if (pathname === "/auth/v1/user") return send(200, user);
     if (pathname === "/auth/v1/logout") {
       tokens.delete(token);
@@ -100,8 +112,8 @@ server.listen(0, "127.0.0.1", () => {
       env: {
         ...process.env,
         MAXX_LOCAL_DEMO: "1",
-        NEXT_PUBLIC_SUPABASE_URL: url,
-        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
+        MAXX_API_URL: url,
+        MAXX_API_KEY: key,
       },
     },
   );

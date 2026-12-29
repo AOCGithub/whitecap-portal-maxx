@@ -8,8 +8,6 @@ import {
   Files,
   GraduationCap,
   ArrowRight,
-  ArrowUpRight,
-  CalendarDays,
   ArrowUp,
   Pause,
   Play,
@@ -24,106 +22,57 @@ import {
 import { signOut } from "./actions";
 import { Ocean } from "./ocean";
 
-const checklist = [
-  "Review client brief",
-  "Complete AI safety training",
-  "Prepare for kickoff",
-];
-const stages = ["Discovery", "Recruitment & selection", "Service & kickoff"];
-const topics = [
-  [
-    "Who manages daily work?",
-    "The client sets priorities and reviews daily work. Whitecap supports the specialist and handles employment matters.",
-  ],
-  [
-    "What happens after discovery?",
-    "Review the role brief and quote. If you decide to proceed, Whitecap confirms written authorization and the recruitment deposit before sourcing starts.",
-  ],
-  [
-    "Which tools can I use?",
-    "Only use tools approved for your assignment, task and data. If approval is unclear, check with Whitecap before sharing anything.",
-  ],
-  [
-    "How do I prepare for kickoff?",
-    "Review your role brief, confirm your schedule and bring any questions about access or client priorities.",
-  ],
-];
 import { Mark } from "./mark";
-function Cap({ employee }: { employee: boolean }) {
-  const choices = employee ? topics.slice(2) : [topics[1], topics[0]];
-  const [answer, setAnswer] = useState<string[]>([]);
-  const [question, ask] = useState("");
-  function respond(q: string) {
-    if (!q.trim()) return;
-    const pair =
-      topics.find(([title]) => title === q) ||
-      topics[
-        [
-          /manage|priorit/i,
-          /discovery|recruit/i,
-          /tool|data/i,
-          /kickoff/i,
-        ].findIndex((re) => re.test(q))
-      ];
-    setAnswer([
-      q,
-      pair?.[1] ??
-        "This demo covers hiring, daily work, approved tools and kickoff. For other questions, message Whitecap.",
-    ]);
-    ask("");
-  }
-  return (
-    <section className="card cap">
-      <h2>
-        <Mark />
-        Ask CAP <small>Demo</small>
-      </h2>
-      {answer.length ? (
-        <div className="answer" aria-live="polite">
-          <b>{answer[0]}</b>
-          <p>{answer[1]}</p>
-          <button className="link" onClick={() => setAnswer([])}>
-            Show suggestions
-          </button>
-        </div>
-      ) : (
-        <>
-          <p>Whitecap’s AI assistant</p>
-          {choices.map(([q]) => (
-            <button className="suggest" key={q} onClick={() => respond(q)}>
-              {q}
-              <ArrowUpRight />
-            </button>
-          ))}
-        </>
-      )}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          respond(question);
-        }}
-      >
-        <input
-          aria-label="Ask CAP"
-          placeholder="Ask CAP a question"
-          value={question}
-          onChange={(e) => ask(e.target.value)}
-          maxLength={160}
-        />
-        <button aria-label="Ask" disabled={!question.trim()}>
-          <ArrowUp />
-        </button>
-      </form>
-    </section>
-  );
-}
+import { submit } from "./actions";
+import { Cap } from "./cap";
+import type { Data, Command } from "./model";
+const stages = ["Discovery", "Recruitment & selection", "Service & kickoff"];
 export default function Workspace({
   employee,
   person,
+  actor,
+  initial,
 }: {
   employee: boolean;
   person: string;
+  actor: string;
+  initial: Data;
 }) {
+  const [data, set] = useState(initial);
+  const [pending, busy] = useState(false);
+  const [error, report] = useState("");
+  const find = (category: string) =>
+    data.tasks.find((t) => t.category === category);
+  const training = find("training"),
+    role = find("brief"),
+    kickoff = find("kickoff");
+  const reviewed = role?.done;
+  const active = data.seats.find((s) => s.stage === "service");
+  const seat = employee
+    ? active
+    : data.seats.find((s) => s.id === role?.seat_id);
+  const stage = ["discovery", "recruitment", "service"].indexOf(
+    seat?.stage ?? "",
+  );
+  async function save(command: Command, close = false) {
+    if (pending) return;
+    busy(true);
+    report("");
+    try {
+      const updated = await submit(actor, command);
+      if (!updated) {
+        report("Access unavailable. Refresh and sign in again.");
+        return;
+      }
+      set(updated);
+      if ("body" in command) write("");
+      if (close) open("");
+    } catch {
+      report("Unable to confirm the change. Refresh before retrying.");
+    } finally {
+      busy(false);
+    }
+  }
   useEffect(() => {
     const check = () => window.location.reload();
     const timer = window.setTimeout(check, 1800000);
@@ -148,24 +97,18 @@ export default function Workspace({
   ];
   const [moving, motion] = useState(true);
   const [panel, open] = useState("");
-  const [done, update] = useState([true, false, false]);
-  const [reviewed, review] = useState(false);
   const [draft, write] = useState("");
-  const [messages, append] = useState<string[]>([]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (panel) dialog.current?.showModal();
     else dialog.current?.close();
   }, [panel]);
-  function toggle(i: number) {
-    update(done.map((v, k) => (k === i ? !v : v)));
-  }
   const action = employee
-    ? !done[1]
+    ? training && !training.done
       ? "Training"
       : "My assignment"
     : reviewed
-      ? "Messages"
+      ? "Documents"
       : "Hiring";
   const progress = (
     <div className="steps">
@@ -174,7 +117,7 @@ export default function Workspace({
           <span>{i + 1}</span>
           <div>
             <b>{name}</b>
-            {!i && (
+            {i === stage && (
               <p>
                 {reviewed
                   ? "Brief reviewed · Awaiting follow-up"
@@ -182,7 +125,7 @@ export default function Workspace({
               </p>
             )}
           </div>
-          {!i && <em>Current</em>}
+          {i === stage && <em>Current</em>}
         </div>
       ))}
     </div>
@@ -219,22 +162,23 @@ export default function Workspace({
         </span>
         <div>
           <b>{person}</b>
-          <p>{employee ? "AI Digital Specialist" : "Northstar Studio"}</p>
+          <p>{employee ? active?.title : data.name}</p>
         </div>
       </div>
     </>
   );
   const brief = (
     <>
-      <h3>AI Digital Specialist</h3>
-      <p>Northstar Studio · Sample role brief</p>
-      <p>
-        Maintain the product catalog, check listing accuracy and report issues
-        to the client lead.
-      </p>
-      <p>Skills · Ecommerce merchandising and spreadsheet analysis</p>
-      <p>40 hours per week · Monday to Friday</p>
+      <h3>{seat?.title ?? "No active role"}</h3>
+      <p>{data.name} · Sample role brief</p>
+      <p>{(employee ? find("onboarding") : role)?.details}</p>
+      <p>{seat?.schedule}</p>
     </>
+  );
+  const notice = (
+    <div role="status" className="notice">
+      {pending ? "Updating…" : error}
+    </div>
   );
   return (
     <div className="shell">
@@ -249,8 +193,7 @@ export default function Workspace({
             <Menu />
           </button>
           <span className="crumb">
-            {employee ? "Whitecap Teams" : "Northstar Studio"} <ChevronRight />{" "}
-            <b>Home</b>
+            {data.name} <ChevronRight /> <b>Home</b>
           </span>
           <form action={signOut} className="logout">
             <button className="switch">
@@ -274,33 +217,35 @@ export default function Workspace({
             <Ocean moving={moving} />
             <div className="copy">
               <label>
-                {employee && !done[1] ? "Continue training" : "Your next step"}
+                {employee && training && !training.done
+                  ? "Continue training"
+                  : "Your next step"}
               </label>
               <h2>
                 {employee
-                  ? done[1]
+                  ? training?.done
                     ? "Check your assignment"
                     : "Client data & AI safety"
                   : reviewed
-                    ? "Connect with Whitecap"
+                    ? "Prepare for recruitment"
                     : "Review your role brief"}
               </h2>
               <p>
                 {employee
-                  ? done[1]
-                    ? "Review your priorities with Northstar Studio."
+                  ? training?.done
+                    ? `Review your priorities with ${data.name}.`
                     : "Learn when you can use AI with client information."
                   : reviewed
-                    ? "Ask Mia about your quote and next steps."
-                    : "Check the skills, hours and priorities for your AI Digital Specialist."}
+                    ? "Read the next steps before authorizing recruitment."
+                    : `Check the skills, hours and priorities for your ${seat?.title ?? "role"}.`}
               </p>
               <button className="primary" onClick={() => open(action)}>
                 {employee
-                  ? done[1]
+                  ? training?.done
                     ? "View assignment"
                     : "Resume lesson"
                   : reviewed
-                    ? "Message Mia"
+                    ? "View documents"
                     : "Review brief"}
                 <ArrowRight />
               </button>
@@ -311,47 +256,49 @@ export default function Workspace({
               <section className="card work">
                 <h2>{employee ? "Today’s checklist" : "Hiring progress"}</h2>
                 {employee
-                  ? checklist.map((item, i) => (
+                  ? data.tasks.map((task) => (
                       <button
+                        key={task.id}
                         className="check"
-                        key={item}
                         role="checkbox"
-                        aria-checked={done[i]}
+                        disabled={pending}
+                        aria-checked={task.done}
                         onClick={() =>
-                          i === 1 && !done[i] ? open("Training") : toggle(i)
+                          task.category === "training"
+                            ? open("Training")
+                            : save({
+                                type: "task",
+                                id: task.id,
+                                done: !task.done,
+                              })
                         }
                       >
-                        <span>{done[i] && <Check />}</span>
-                        {item}
+                        <span>{task.done && <Check />}</span>
+                        {task.title}
                       </button>
                     ))
                   : progress}
               </section>
               <section className="card contact">
-                {employee ? (
-                  <CalendarDays />
-                ) : (
-                  <span className="avatar">MS</span>
-                )}
+                <MessageSquare />
                 <div>
-                  <b>{employee ? "Northstar Studio kickoff" : "Mia Santos"}</b>
-                  <p>
-                    {employee
-                      ? "Jan 11 · 9 PM Manila / 8 AM New York"
-                      : "Whitecap coordinator"}
-                  </p>
+                  <b>{data.contact || "No assigned contact"}</b>
+                  <p>{employee ? "Client contact" : "Assigned specialist"}</p>
                 </div>
-                <button onClick={() => open("Messages")}>
-                  <MessageSquare />
-                  Message
+                <button
+                  disabled={!data.contact}
+                  onClick={() => open("Messages")}
+                >
+                  Messages <ChevronRight />
                 </button>
               </section>
+              {!panel && notice}
             </div>
-            <Cap employee={employee} />
+            <Cap data={data} />
           </div>
           <footer>
-            Sample workspace · No live messages or client records. Changes reset
-            on refresh.
+            Local demo · Fictional records · Changes last until the demo server
+            stops.
           </footer>
         </div>
       </main>
@@ -372,6 +319,7 @@ export default function Workspace({
           ) : (
             <>
               <h2>{panel}</h2>
+              {notice}
               {panel === "Hiring" && (
                 <>
                   {brief}
@@ -381,10 +329,14 @@ export default function Workspace({
                   </p>
                   <button
                     className="primary"
-                    onClick={() => {
-                      review(!reviewed);
-                      open("");
-                    }}
+                    disabled={pending || !role}
+                    onClick={() =>
+                      role &&
+                      save(
+                        { type: "task", id: role.id, done: !role.done },
+                        true,
+                      )
+                    }
                   >
                     {reviewed ? "Reopen brief" : "Mark as reviewed"}
                   </button>
@@ -392,10 +344,23 @@ export default function Workspace({
               )}
               {panel === "My team" && (
                 <>
-                  <p>
-                    No specialist assigned yet. Your team will appear here after
-                    selection and onboarding.
-                  </p>
+                  {active ? (
+                    <>
+                      <h3>
+                        {data.contact} · {active.title}
+                      </h3>
+                      <p>{active.schedule}</p>
+                      <button
+                        className="suggest"
+                        onClick={() => open("Messages")}
+                      >
+                        Message specialist <MessageSquare />
+                      </button>
+                    </>
+                  ) : (
+                    <p>No active assignment.</p>
+                  )}
+                  <h3>{seat?.title}</h3>
                   {progress}
                 </>
               )}
@@ -405,9 +370,9 @@ export default function Workspace({
                   <h3>
                     <Clock3 /> Kickoff
                   </h3>
-                  <p>January 11, 2027 · 9 PM Manila / 8 AM New York</p>
+                  <p>{kickoff?.details}</p>
                   <button className="primary" onClick={() => open("Messages")}>
-                    Message Whitecap
+                    Message client
                   </button>
                 </>
               )}
@@ -432,10 +397,19 @@ export default function Workspace({
                   </button>
                   <button
                     className="suggest"
-                    onClick={() => {
-                      update([done[0], true, done[2]]);
-                      open("");
-                    }}
+                    disabled={!training || pending}
+                    onClick={() =>
+                      training &&
+                      save(
+                        {
+                          type: "task",
+                          id: training.id,
+                          answer: "wait",
+                          done: true,
+                        },
+                        true,
+                      )
+                    }
                   >
                     Wait for explicit approval <Check />
                   </button>
@@ -448,11 +422,12 @@ export default function Workspace({
                     <BookOpen />{" "}
                     {employee ? "Getting started" : "Client onboarding"}
                   </h3>
-                  <p>
-                    {employee
-                      ? "Your client sets daily priorities and reviews your work. Contact Whitecap for employment support."
-                      : "Confirm the role and quote first. Recruitment requires written authorization and deposit verification. The service agreement, seat schedule and security requirements follow selection."}
-                  </p>
+                  {data.resources.map((r) => (
+                    <section key={r.title}>
+                      <b>{r.title}</b>
+                      <p>{r.content}</p>
+                    </section>
+                  ))}
                   <button
                     className="primary"
                     onClick={() => open(employee ? "Training" : "Hiring")}
@@ -463,37 +438,43 @@ export default function Workspace({
               )}
               {panel === "Messages" && (
                 <>
-                  <h3>Mia Santos · Whitecap</h3>
-                  <p>Demo only. Messages stay in this preview.</p>
+                  <h3>{data.contact ?? "No assigned contact"}</h3>
+                  <button
+                    className="link"
+                    disabled={pending}
+                    onClick={() => save({})}
+                  >
+                    Refresh messages
+                  </button>
                   <div className="chat" aria-live="polite">
-                    <p>
-                      {employee
-                        ? "Do you have everything you need for kickoff?"
-                        : "Let me know if you have questions about the brief."}
-                    </p>
-                    {messages.map((m, i) => (
-                      <p key={i}>{m}</p>
-                    ))}
+                    {data.messages
+                      .slice()
+                      .reverse()
+                      .map((m) => (
+                        <p key={m.id} className={m.mine ? "mine" : "theirs"}>
+                          <b>{m.mine ? "You" : data.contact}</b>
+                          <br />
+                          <span>{m.body}</span>
+                        </p>
+                      ))}
                   </div>
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
-                      if (draft.trim()) {
-                        append([...messages, draft]);
-                        write("");
-                      }
+                      save({ type: "message", body: draft });
                     }}
                   >
                     <input
-                      aria-label="Message Mia"
+                      aria-label="Message"
+                      placeholder="Write a message"
+                      disabled={pending || !data.contact}
                       value={draft}
-                      onChange={(e) => write(e.target.value)}
-                      placeholder="Write a demo message"
                       maxLength={500}
+                      onChange={(e) => write(e.target.value)}
                     />
                     <button
-                      aria-label="Send demo message"
-                      disabled={!draft.trim()}
+                      aria-label="Send message"
+                      disabled={!draft.trim() || pending || !data.contact}
                     >
                       <ArrowUp />
                     </button>

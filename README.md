@@ -2,7 +2,7 @@
 
 Private development repository for Maxx’s independent [Whitecap portal build](https://tasks.hubstaff.com/app/t/20136944).
 
-## Step 2.3 · Local sign-in
+## Step 2.4 · Interactive local build
 
 Install Node.js 24 and Git. Use a new folder for a fresh clone.
 
@@ -15,15 +15,16 @@ npm run demo
 
 Open http://127.0.0.1:3000 on the same computer. The terminal prints fresh passwords for client@example.test, employee@example.test and inactive@example.test. Use only these synthetic credentials. Test sign-out between roles. The inactive account and wrong passwords should fail. Stop with Ctrl+C. Restarting clears in-memory records and sessions.
 
-The demo uses a loopback Auth/API simulator and actual PostgreSQL policies in PGlite. No Docker, cloud credentials or hosted records are required. The dashboard still uses sample content. CAP, messages and task changes are local previews.
+Open a second private window to use both roles at once. Review the client brief, send a sample message and use **Refresh messages** on the employee side. Complete the sample training and refresh the browser to check progress. Only use fictional information.
 
-## Hosted sign-in prerequisites
+## Scope and security
 
-The two SQL files in database document the existing maxx schema and read policies. They have already run on the shared project. Do not replay them there. No global settings, Auth users or other schemas were changed. The application requires the project Data API to serve maxx. Confirm with the project owner before changing project-wide settings. Do not use a service-role key to work around API access.
+- **Local only.** The two browser sessions share a disposable PostgreSQL database until the process exits. A simulator on 127.0.0.1 validates credentials and creates short-lived sessions. The browser uses an HttpOnly cookie. The server checks the session and active membership again on every operation. A production build refuses demo sign-in.
+- All portal tables are in maxx. The local harness substitutes maxx.uid() for the hosted identity helper and uses a transaction-local user ID. All application queries run as the restricted test role. Only the setup process seeds the database. Auth and application records stay local.
+- **No cloud setup commands.** Files 001 and 002 record the previously applied foundation and read policies. File 003 is exclusively for the disposable local harness. It depends on its local identity function. Do not run the demo SQL on Supabase. No hosted settings or shared accounts are needed. Hosted authentication, deployment and multi-session persistence after a server restart remain outstanding.
+- **CAP** retrieves local suggestions from the signed-in user’s checklist and role-visible sample articles flagged for CAP. This is a deterministic guide. No model or external service receives prompts. Do not treat its answers as authorization to process client data.
 
-For an approved test environment, configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (sb_publishable_ prefix). Use npm run dev on loopback or HTTPS for production. Only designated, confirmed, non-anonymous Supabase users with a single active maxx membership are supported. MFA-enrolled accounts and ambiguous memberships are blocked until challenge and workspace selection are implemented. Assign membership manually through an authorized administrator using the verified user UUID, organization and role. Do not derive roles from email domains or editable profile fields.
-
-Requests validate the token with Auth and look up membership with the user's own token. HttpOnly cookies last at most 30 minutes without refresh. Signing out clears the cookie and requests local-session logout. Already issued Supabase access tokens can remain valid until expiry. Disable membership to revoke RLS reads immediately. No client-side role switch or database writes. Before enabling real records, retest both roles against hosted Auth, verify API access, review shared Auth rate limits and apply access checks to each new server action. Administrators retain privileged access on shared infrastructure.
+[Requirements, limitations and test evidence](VERIFICATION.md)
 
 ## Development
 

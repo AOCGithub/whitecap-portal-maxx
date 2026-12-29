@@ -6,15 +6,9 @@ export const live = process.env.NODE_ENV === "production";
 export const cookieName = live ? "__Host-maxx" : "maxx-dev";
 export const demo = !live && process.env.MAXX_LOCAL_DEMO === "1";
 export function provider(token?: string) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key || (!demo && !key.startsWith("sb_publishable_")))
-    return null;
-  if (
-    demo
-      ? !/^http:\/\/127\.0\.0\.1:\d+$/.test(url)
-      : url !== "https://xztkviobtqznxooakqiz.supabase.co"
-  )
+  const url = process.env.MAXX_API_URL,
+    key = process.env.MAXX_API_KEY;
+  if (!demo || !url || !key || !/^http:\/\/127\.0\.0\.1:\d+$/.test(url))
     return null;
   return createClient(url, key, {
     auth: {
@@ -60,6 +54,7 @@ export async function identity(token: string) {
   const m = data[0];
   if (!["client", "employee"].includes(m.kind)) return null;
   return {
+    actor: user.id,
     employee: m.kind === "employee",
     person: m.display_name as string,
     org: m.org_id as string,
@@ -73,4 +68,27 @@ export async function currentUser() {
   } catch {
     return null;
   }
+}
+
+import type { Data, Command } from "./model";
+export async function loadWorkspace(
+  actor: string,
+  command?: Command,
+): Promise<Data> {
+  const token = (await cookies()).get(cookieName)?.value;
+  if (!token || !provider()) throw Error("Sign in required");
+  const res = await fetch(process.env.MAXX_API_URL + "/work", {
+    method: "POST",
+    redirect: "error",
+    cache: "no-store",
+    headers: {
+      apikey: process.env.MAXX_API_KEY!,
+      Authorization: "Bearer " + token,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ actor, command }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw Error("Workspace unavailable");
+  return res.json();
 }

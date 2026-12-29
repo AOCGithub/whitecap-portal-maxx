@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   House,
   Users,
@@ -57,7 +58,8 @@ export default function Workspace({
   const [expanded, expand] = useState(false);
   const [practice, markPractice] = useState("");
   const [feedback, explain] = useState("");
-  const open = (target: Section) => window.location.assign(href(target));
+  const router = useRouter();
+  const open = (target: Section) => router.push(href(target));
   const [data, set] = useState(initial);
   const [pending, busy] = useState(false);
   const [error, report] = useState("");

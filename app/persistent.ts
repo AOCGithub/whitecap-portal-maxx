@@ -5,10 +5,11 @@ import { revoke } from "../scripts/sessions.mjs";
 import type { Command, Data } from "./model";
 
 export const persistent =
-  // The fictional review accounts must never become a Vercel production login.
   (!process.env.VERCEL_ENV ||
     process.env.VERCEL_ENV === "preview" ||
-    process.env.VERCEL_ENV === "development") &&
+    process.env.VERCEL_ENV === "development" ||
+    (process.env.VERCEL_ENV === "production" &&
+      process.env.MAXX_PROTECTED_REVIEW === "1")) &&
   process.env.MAXX_LOCAL_DEMO !== "1" &&
   /^[a-f0-9]{64}$/.test(process.env.MAXX_DB_PASSWORD ?? "");
 let pool: ReturnType<typeof connect> | undefined;

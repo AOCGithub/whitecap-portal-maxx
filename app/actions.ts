@@ -1,4 +1,7 @@
 "use server";
+import { currentUser } from "./auth";
+import { routeCap } from "../scripts/cap.mjs";
+import { answerTopic, resolveTopics } from "./guide.mjs";
 import * as store from "./persistent";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -83,6 +86,47 @@ export async function submit(actor: string, command: Command) {
   if (!(await sameOrigin())) return null;
   try {
     return await loadWorkspace(actor, command);
+  } catch {
+    return null;
+  }
+}
+
+export async function askCap(actor: string, question: string, useAI = false) {
+  if (
+    !(await sameOrigin()) ||
+    typeof actor !== "string" ||
+    !actor ||
+    typeof question !== "string" ||
+    !question.trim() ||
+    question.length > 180
+  )
+    return null;
+  try {
+    const user = await currentUser();
+    if (!user || user.actor !== actor) return null;
+    const topics =
+      useAI === true && store.persistent
+        ? await routeCap(
+            question.trim(),
+            actor,
+            process.env.OPENAI_API_KEY?.trim(),
+          )
+        : null;
+    const data = store.persistent
+      ? await store.guideState(
+          (await cookies()).get(cookieName)?.value ?? "",
+          user,
+        )
+      : await loadWorkspace(user.actor);
+    const selected: string[] = resolveTopics(question, topics);
+    const answers = selected.map((topic) =>
+      answerTopic(topic, user.employee, data),
+    );
+    return {
+      ...answers[0],
+      extra: answers[1]?.text !== answers[0].text ? answers[1] : undefined,
+      ai: !!topics && selected.join() === topics.join(),
+    };
   } catch {
     return null;
   }

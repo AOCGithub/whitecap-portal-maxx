@@ -5,6 +5,10 @@ import { revoke } from "../scripts/sessions.mjs";
 import type { Command, Data } from "./model";
 
 export const persistent =
+  // The fictional review accounts must never become a Vercel production login.
+  (!process.env.VERCEL_ENV ||
+    process.env.VERCEL_ENV === "preview" ||
+    process.env.VERCEL_ENV === "development") &&
   process.env.MAXX_LOCAL_DEMO !== "1" &&
   /^[a-f0-9]{64}$/.test(process.env.MAXX_DB_PASSWORD ?? "");
 let pool: ReturnType<typeof connect> | undefined;
@@ -24,4 +28,11 @@ export async function state(
 ): Promise<Data> {
   if (!actor) throw Error("Missing actor");
   return authorized(db(), token, actor, command) as Promise<Data>;
+}
+
+export async function guideState(
+  token: string,
+  user: { actor: string; org: string; employee: boolean },
+): Promise<Data> {
+  return authorized(db(), token, user.actor, undefined, user) as Promise<Data>;
 }

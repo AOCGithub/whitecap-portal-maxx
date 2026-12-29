@@ -837,3 +837,22 @@ a.primary { display:inline-flex; align-items:center; justify-content:center; gap
 .cap .cap-option input {flex:none;width:17px;height:17px;margin:2px 0;accent-color:var(--cyan)}
 .cap-source {font-size:12px;margin:6px 0;color:var(--cyan)}
 .cap .answer {overflow-wrap:anywhere}
+
+
+.ask-cap-panel {
+    position: sticky;
+    top: 88px;
+    align-self: start;
+    height: fit-content;
+    max-height: calc(100dvh - 112px);
+    overflow-y: auto;
+    min-height: 0;
+}
+
+@media (max-width: 991px) {
+    .ask-cap-panel {
+        position: static;
+        max-height: none;
+        overflow-y: visible;
+    }
+}

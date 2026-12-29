@@ -33,6 +33,7 @@ export async function fixtures() {
  ('${id(10)}','A','a','client',true),('${id(10)}','B','b','employee',true),('${id(10)}','C','c','both',false);
  insert into maxx.messages(org_id,sender_id,recipient_id,body) values ('${id(10)}','${id(1)}','${id(2)}','Hi Bea, can we confirm your priorities before kickoff?');
  insert into maxx.contacts values ('${id(10)}','${id(1)}','${id(2)}','Bea Cruz'),('${id(10)}','${id(2)}','${id(1)}','Alex Morgan');`);
+  db.pgliteOnly = true;
   return db;
 }
 export function asUser(db, uid, fn) {

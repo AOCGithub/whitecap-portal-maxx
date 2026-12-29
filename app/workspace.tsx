@@ -31,11 +31,13 @@ export default function Workspace({
   employee,
   person,
   actor,
+  persistent,
   initial,
 }: {
   employee: boolean;
   person: string;
   actor: string;
+  persistent: boolean;
   initial: Data;
 }) {
   const [data, set] = useState(initial);
@@ -297,8 +299,9 @@ export default function Workspace({
             <Cap data={data} />
           </div>
           <footer>
-            Local demo · Fictional records · Changes last until the demo server
-            stops.
+            {persistent
+              ? "Private test · Fictional records · Saved in Maxx"
+              : "Local demo · Fictional records · Changes last until the demo server stops."}
           </footer>
         </div>
       </main>

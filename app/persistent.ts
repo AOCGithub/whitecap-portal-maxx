@@ -1,0 +1,27 @@
+import "server-only";
+import { connect } from "../scripts/hosted.mjs";
+import { authorized, authenticate } from "../scripts/store.mjs";
+import { revoke } from "../scripts/sessions.mjs";
+import type { Command, Data } from "./model";
+
+export const persistent =
+  process.env.MAXX_LOCAL_DEMO !== "1" &&
+  /^[a-f0-9]{64}$/.test(process.env.MAXX_DB_PASSWORD ?? "");
+let pool: ReturnType<typeof connect> | undefined;
+function db() {
+  if (!persistent) throw Error("Persistence not configured");
+  return (pool ??= connect(process.env.MAXX_DB_PASSWORD));
+}
+export const start = (email: string, password: string) =>
+  authenticate(db(), email, password);
+export const end = (token: string) => revoke(db(), token);
+export const profile = (token: string) =>
+  authorized(db(), token, undefined, undefined);
+export async function state(
+  token: string,
+  actor: string,
+  command?: Command,
+): Promise<Data> {
+  if (!actor) throw Error("Missing actor");
+  return authorized(db(), token, actor, command) as Promise<Data>;
+}

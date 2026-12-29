@@ -2,7 +2,24 @@
 
 Private development repository for Maxx’s independent [Whitecap portal build](https://tasks.hubstaff.com/app/t/20136944).
 
-## Step 2.4 · Interactive local build
+## Persistent Supabase test portal
+
+Use Node 24. Stop the demo with Ctrl+C. From the existing project directory on the feature branch run
+
+```sh
+git pull --ff-only
+npm ci
+npm run setup:portal
+npm run portal
+```
+
+At the hidden prompt paste only the 64-character value generated for maxx_portal in the private Supabase SQL results. Never use the shared database password. The setup checks the connected role over TLS, saves the restricted secret in ignored .env.local, enrolls the two synthetic accounts once and prints their separate passwords once. Save them privately immediately. It then checks authentication and workspace reads for both roles and revokes the check sessions. Reruns preserve existing accounts. Do not paste secrets into chat, tickets or screenshots.
+
+Open http://127.0.0.1:3000 and sign in with client@example.test or employee@example.test. To verify persistence, mark the brief reviewed, restart npm run portal and reload. Sessions expire after 30 minutes. Signing out revokes the session. Five failed password attempts lock that account for five minutes. Data remains in maxx after a restart. The database service credential is server-only and trusted to assert user identity. Never distribute it to customers or client-side code.
+
+The dedicated maxx_portal role connects through the Supabase session pooler. The portal does not use the shared Supabase Auth directory or expose a schema through the Data API. Portal account password hashes use salted scrypt and only token digests are stored for sessions. Only fictional data is authorized for this test. Production needs access review, recovery and rotation procedures, and hosted testing.
+
+## Disposable local demo
 
 Install Node.js 24 and Git. Use a new folder for a fresh clone.
 
@@ -19,9 +36,9 @@ Open a second private window to use both roles at once. Review the client brief,
 
 ## Scope and security
 
-- **Local only.** The two browser sessions share a disposable PostgreSQL database until the process exits. A simulator on 127.0.0.1 validates credentials and creates short-lived sessions. The browser uses an HttpOnly cookie. The server checks the session and active membership again on every operation. A production build refuses demo sign-in.
+- **Demo only.** The two browser sessions share a disposable PostgreSQL database until the process exits. A simulator on 127.0.0.1 validates credentials and creates short-lived sessions. The browser uses an HttpOnly cookie. The server checks the session and active membership again on every operation. A production build refuses demo sign-in.
 - All portal tables are in maxx. The local harness substitutes maxx.uid() for the hosted identity helper and uses a transaction-local user ID. All application queries run as the restricted test role. Only the setup process seeds the database. Auth and application records stay local.
-- **No cloud setup commands.** Files 001 and 002 record the previously applied foundation and read policies. File 003 is exclusively for the disposable local harness. It depends on its local identity function. Do not run the demo SQL on Supabase. No hosted settings or shared accounts are needed. Hosted authentication, deployment and multi-session persistence after a server restart remain outstanding.
+- **No cloud setup commands.** Files 001 and 002 record the previously applied foundation and read policies. File 005 is the already applied hosted migration and includes the private tables described in 004. Do not run either again. File 003 is exclusively for the disposable local harness. It depends on its local identity function. Do not run the demo SQL on Supabase. No hosted settings or shared accounts are needed. The live path above is separate from this demo.
 - **CAP** retrieves local suggestions from the signed-in user’s checklist and role-visible sample articles flagged for CAP. This is a deterministic guide. No model or external service receives prompts. Do not treat its answers as authorization to process client data.
 
 [Requirements, limitations and test evidence](VERIFICATION.md)

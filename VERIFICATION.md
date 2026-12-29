@@ -17,8 +17,17 @@ Local build tested December 29, 2026. This is an independent development demo fo
 - **Two Chromium sessions** — 1440 px client and 390 px employee. Inactive login was rejected. The client reviewed a brief and refreshed. The employee tried the incorrect answer, then completed training and another task. Both changes survived page refresh. A test message reached the employee and the reply appeared after client refresh. Both roles checked CAP suggestions and signed out. Both session cookies cleared.
 - **Privacy check** — After disabling development server function logging, the two test message bodies did not appear in the captured terminal log. No passwords, tokens or session logs belong in this repository.
 
-## Limits
+## Earlier local demo limits
 
 The application is restricted to the local demo service. SQL files 001–002 record the prior hosted schema and policies. This build applies the test changes only to disposable PostgreSQL. It does not test hosted Supabase sessions or change any shared project configuration. It creates no cloud users. Its synthetic database resets on process restart. The maxx schema does not isolate data from privileged shared project administrators.
 
 A production release still requires an authorized identity and storage path consistent with the maxx-only constraint, durable data, validated business content, live AI evaluation and deployment testing. The local suite is functional evidence, not a production security certification.
+
+
+## Persistent database update
+
+[Hosted migration](database/005-hosted.sql) created a restricted PostgreSQL role, two fictional profiles, and Maxx-only tables and policies. The [live permission check](https://supabase.com/dashboard/project/xztkviobtqznxooakqiz/sql/93703005-362d-4ec4-b194-b67724186113) reported nine RLS tables, no shared authenticated read grant on portal_accounts and no accessible application tables outside maxx in the checked schemas. System and extension views were excluded. Shared project administrators remain privileged. No changes to shared Auth users or to the Data API configuration.
+
+The new [restart test](tests/persistence.test.mjs) uses local PostgreSQL via PGlite, the hosted SQL and the restricted role. It closes and reopens the database, checks the session, saved work and messages, and tests logout and deactivation. Node reported 21 passes. The Chromium walkthrough also passed with simulated LastPass icon insertion during page load. The login fields mount after hydration. The real extension was not installed in the test browser.
+
+Connecting from the developer's machine through the Supabase pooler still requires local setup. Do not report that connection as verified until the CLI and portal checks succeed.

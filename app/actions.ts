@@ -1,4 +1,5 @@
 "use server";
+import * as store from "./persistent";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { loadWorkspace, cookieName, identity, provider, live } from "./auth";
@@ -23,24 +24,32 @@ export async function signIn(_: string, form: FormData) {
   )
     return denied;
   try {
-    const api = provider();
-    if (!api) return "Sign-in is not configured.";
-    const {
-      data: { session },
-      error,
-    } = await api.auth.signInWithPassword({ email: email.trim(), password });
-    if (error || !session) return denied;
-    if (!(await identity(session.access_token))) {
-      await api.auth.signOut({ scope: "local" });
-      return denied;
+    let token: string;
+    if (store.persistent) {
+      const value = await store.start(email, password);
+      if (!value) return denied;
+      token = value;
+    } else {
+      const api = provider();
+      if (!api) return "Sign-in is not configured.";
+      const {
+        data: { session },
+        error,
+      } = await api.auth.signInWithPassword({ email: email.trim(), password });
+      if (error || !session) return denied;
+      if (!(await identity(session.access_token))) {
+        await api.auth.signOut({ scope: "local" });
+        return denied;
+      }
+      token = session.access_token;
     }
     const jar = await cookies();
-    jar.set(cookieName, session.access_token, {
+    jar.set(cookieName, token, {
       httpOnly: true,
       secure: live,
       sameSite: "lax",
       path: "/",
-      maxAge: Math.min(1800, session.expires_in),
+      maxAge: 1800,
     });
   } catch {
     return denied;
@@ -60,7 +69,8 @@ export async function signOut() {
   });
   if (token) {
     try {
-      await provider()?.auth.admin.signOut(token, "local");
+      if (store.persistent) await store.end(token);
+      else await provider()?.auth.admin.signOut(token, "local");
     } catch {
       /* Cookie was cleared even when offline. */
     }

@@ -1,9 +1,14 @@
+import * as store from "./persistent";
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 export const live = process.env.NODE_ENV === "production";
-export const cookieName = live ? "__Host-maxx" : "maxx-dev";
+export const cookieName = live
+  ? "__Host-maxx"
+  : store.persistent
+    ? "maxx-db"
+    : "maxx-dev";
 export const demo = !live && process.env.MAXX_LOCAL_DEMO === "1";
 export function provider(token?: string) {
   const url = process.env.MAXX_API_URL,
@@ -29,6 +34,7 @@ export function provider(token?: string) {
   });
 }
 export async function identity(token: string) {
+  if (store.persistent) return store.profile(token);
   const api = provider(token);
   if (!api) return null;
   const {
@@ -76,6 +82,7 @@ export async function loadWorkspace(
   command?: Command,
 ): Promise<Data> {
   const token = (await cookies()).get(cookieName)?.value;
+  if (token && store.persistent) return store.state(token, actor, command);
   if (!token || !provider()) throw Error("Sign in required");
   const res = await fetch(process.env.MAXX_API_URL + "/work", {
     method: "POST",

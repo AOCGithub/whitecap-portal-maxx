@@ -1,4 +1,4 @@
-# Whitecap Teams portal
+# Whitecap Teams portal 
 
 Private development repository for Maxx’s independent [Whitecap portal build](https://tasks.hubstaff.com/app/t/20136944).
 

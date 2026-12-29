@@ -185,7 +185,10 @@ export default function Workspace({
   return (
     <div className="shell">
       <aside>{menu}</aside>
-      <main>
+      <main className="dashboard-main">
+        <div className="dashboard-background" aria-hidden="true">
+          <Ocean moving={moving} />
+        </div>
         <header>
           <button
             className="mobile"
@@ -216,7 +219,6 @@ export default function Workspace({
             {employee ? "Hello" : "Welcome back"}, {person.split(" ")[0]}
           </h1>
           <section className="hero">
-            <Ocean moving={moving} />
             <div className="copy">
               <label>
                 {employee && training && !training.done

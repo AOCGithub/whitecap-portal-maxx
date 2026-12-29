@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import postgres from "postgres";
 import { enroll } from "./sessions.mjs";
 export const org = "abb02768-e51c-4c1a-bbca-78064a819189";
@@ -10,7 +12,13 @@ export function connect(password) {
     database: "postgres",
     username: "maxx_portal.xztkviobtqznxooakqiz",
     password,
-    ssl: { rejectUnauthorized: true },
+    ssl: {
+      rejectUnauthorized: true,
+      ca: readFileSync(
+        resolve(process.cwd(), "scripts", "supabase-ca.crt"),
+        "utf8"
+      ),
+    },
     max: 2,
     prepare: false,
     connect_timeout: 10,

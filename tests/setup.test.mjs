@@ -7,10 +7,8 @@ test("private project with no publish target", () => {
 });
 
 test("example environment contains only empty, approved placeholders", () => {
-  const lines = readFileSync(".env.example", "utf8").split(/\r?\n/).filter(s => s && !s.startsWith("#"));
-  assert.deepEqual(lines.sort(), [
-    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=",
-    "NEXT_PUBLIC_SUPABASE_URL=",
-    "OPENAI_API_KEY=",
-  ]);
+  const lines = readFileSync(".env.example", "utf8")
+    .split(/\r?\n/)
+    .filter((s) => s && !s.startsWith("#"));
+  assert.deepEqual(lines.sort(), ["MAXX_DB_PASSWORD=", "OPENAI_API_KEY="]);
 });

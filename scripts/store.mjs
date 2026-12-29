@@ -12,6 +12,8 @@ export async function authorized(db, token, actor, command, guideFor) {
     );
     if (rows.length !== 1) throw Error("Invalid membership");
     const m = rows[0];
+    if (m.org_id !== u.org_id || !["client", "employee"].includes(m.kind))
+      throw Error("Invalid account scope");
     if (guideFor) {
       if (
         !actor ||

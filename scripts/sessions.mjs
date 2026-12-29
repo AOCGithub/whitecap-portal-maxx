@@ -64,7 +64,7 @@ export async function session(db, token) {
   const {
     rows: [u],
   } = await db.query(
-    "select a.user_id as id,a.email from maxx.portal_sessions s join maxx.portal_accounts a using(user_id) where s.token_hash=$1 and s.expires_at>now()",
+    "select a.user_id as id,a.email,a.org_id from maxx.portal_sessions s join maxx.portal_accounts a using(user_id) where s.token_hash=$1 and s.expires_at>now()",
     [digest(token)],
   );
   return u ?? null;

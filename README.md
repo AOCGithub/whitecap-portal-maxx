@@ -63,3 +63,11 @@ Create short-lived branches from main and open pull requests back to main. Run `
 Keep local credentials in .env.local. Use .env.example as a template. Keep the OpenAI key server-side. Never commit private records, credentials or database exports. Confirm the approved test environment before making database changes.
 
 [Meeting transcript](https://docs.google.com/document/d/1hUeu8tLJXxTDMEpJMIu2zcATmGt6dbS7cHcYGzL8fFk/edit?tab=t.4ovz1fhe5xx) · [Company reference](https://whitecapteams.com/company-reference) · [Hiring process](https://whitecapteams.com/how-it-works)
+
+## Private Vercel review
+
+Use an authorized company team and the dedicated whitecap-portal-maxx project. Use the feat/portal-dashboards branch for a protected Preview. Keep Preview authentication enabled and limit access to approved reviewers. Do not merge or promote for this test.
+
+Set MAXX_DB_PASSWORD and OPENAI_API_KEY as sensitive, server-only Preview variables scoped to the reviewed branch. Use only the maxx_portal credential. Never import the entire environment file, the shared database password or a service-role key. Start a fresh Preview build after adding variables. The Vercel production environment disables the fictional database logins. The server uses Node 24 and the bundled Supabase certificate. No hosted migrations or seed commands run at build time.
+
+See [Step 2.7 validation](VERIFICATION.md) for test evidence and pending checks.

@@ -65,7 +65,7 @@ export default function Login({
             <div role="alert">
               {configured
                 ? error
-                : "Sign-in is not configured. Run npm run demo for the local preview."}
+                : "Sign-in is unavailable. Contact the portal administrator."}
             </div>
           </form>
         ) : (

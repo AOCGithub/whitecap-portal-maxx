@@ -24,6 +24,7 @@ import { Ocean } from "./ocean";
 
 import { Mark } from "./mark";
 import { submit } from "./actions";
+import { aiPolicy, incident, services, processOverview } from "./whitecap.mjs";
 import { Cap } from "./cap";
 import type { Data, Command } from "./model";
 import { navigation, href, type Section } from "./navigation";
@@ -47,6 +48,7 @@ export default function Workspace({
 }) {
   const panel = section === "Home" ? "" : section;
   const [expanded, expand] = useState(false);
+  const [practice, markPractice] = useState("");
   const [feedback, explain] = useState("");
   const open = (target: Section) => window.location.assign(href(target));
   const [data, set] = useState(initial);
@@ -384,11 +386,13 @@ export default function Workspace({
                 {panel === "Training" && (
                   <>
                     <h3>Client data & AI safety</h3>
+                    <p>{aiPolicy}</p>
                     <p>
-                      Only use AI tools approved for the specific task and data.
-                      Keep client information out of unapproved tools. Review
-                      any output before using it.
+                      Whitecap coordinates the assessment. This portal records
+                      lesson completion only. It cannot verify a practical pass
+                      or client permission.
                     </p>
+                    <h3>Lesson check</h3>
                     {!training?.done && (
                       <>
                         <b>
@@ -423,11 +427,40 @@ export default function Workspace({
                       }
                     >
                       {training?.done
-                        ? "Training completed"
+                        ? "Lesson completed"
                         : "Wait for explicit approval"}{" "}
                       <Check />
                     </button>
                     <output aria-live="polite">{feedback}</output>
+                    <section>
+                      <h3>Practice · Review before sending</h3>
+                      <p>
+                        You have permission to draft a reply with an approved
+                        tool. It includes an unverified claim and you have no
+                        approval to send. What do you do?
+                      </p>
+                      <button
+                        className="suggest"
+                        onClick={() =>
+                          markPractice(
+                            "Pause. Drafting permission does not cover sending. Verify the claim and confirm authorization first.",
+                          )
+                        }
+                      >
+                        Send the draft as written
+                      </button>
+                      <button
+                        className="suggest"
+                        onClick={() =>
+                          markPractice(
+                            "Correct. Check the claim against an authorized source, correct the draft and wait for client authorization before sending. This practice does not grant permission.",
+                          )
+                        }
+                      >
+                        Check the claim and request approval
+                      </button>
+                      <output aria-live="polite">{practice}</output>
+                    </section>
                   </>
                 )}
                 {(panel === "Documents" || panel === "Resources") && (
@@ -436,6 +469,19 @@ export default function Workspace({
                       <BookOpen />{" "}
                       {employee ? "Getting started" : "Client onboarding"}
                     </h3>
+                    <section>
+                      <b>Whitecap services</b>
+                      <p>{services}</p>
+                      <p>{processOverview}</p>
+                    </section>
+                    <section>
+                      <b>AI permissions</b>
+                      <p>{aiPolicy}</p>
+                    </section>
+                    <section>
+                      <b>Report a security incident</b>
+                      <p>{incident}</p>
+                    </section>
                     {data.resources.map((r) => (
                       <section key={r.title}>
                         <b>{r.title}</b>

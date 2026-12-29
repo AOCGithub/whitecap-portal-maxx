@@ -1,6 +1,35 @@
+import { services, processOverview, aiPolicy, incident } from "./whitecap.mjs";
 // Local nearest-neighbour intent classifier. Examples contain no account records.
 // Model output selects a response template and cannot execute a command.
 const examples = {
+  services: [
+    "what services does Whitecap Teams offer",
+    "what is Whitecap",
+    "what does Whitecap do",
+    "dedicated specialists",
+    "what services do you provide",
+  ],
+  process: [
+    "how does hiring work",
+    "explain the hiring process",
+    "how does Whitecap recruit",
+    "how are candidates selected",
+  ],
+  incident: [
+    "security incident",
+    "lost device",
+    "report a data breach",
+    "report suspicious activity",
+  ],
+  policy: [
+    "AI permissions",
+    "can I use AI independently after completing the lesson",
+    "practical skills check",
+    "can AI send emails",
+    "can I publish AI output",
+    "approved AI tools",
+    "AI policy",
+  ],
   next: [
     "next",
     "what should I do next",
@@ -108,8 +137,38 @@ export function classify(q) {
   }
   return label;
 }
+// Handle common capability and business questions even if the router returns unknown.
+// Never infer a private status from a public process question.
+export function resolveTopics(question, routed) {
+  const q = question
+    .trim()
+    .toLowerCase()
+    .replace(/[?!.]+$/, "")
+    .trim();
+  if (
+    /^(?:hi|hello|help|what can (?:you|cap) do(?: for me)?|how can (?:you|cap) help(?: me)?)$/.test(
+      q,
+    )
+  )
+    return ["guides"];
+  if (
+    /^(?:what services (?:does whitecap(?: teams)? offer|do you offer)|what does whitecap(?: teams)? do)(?: and how does hiring work)?$/.test(
+      q,
+    )
+  )
+    return q.includes("hiring") ? ["services", "process"] : ["services"];
+  if (/^(?:how does hiring work|what is the hiring process)$/.test(q))
+    return ["process"];
+  if (
+    /^(?:can i use ai independently after completing the lesson|what if approval is blank|which ai tools can i use)$/.test(
+      q,
+    )
+  )
+    return ["policy"];
+  return routed ?? [classify(question)];
+}
 export function answerFor(question, employee, data) {
-  return answerTopic(classify(question), employee, data);
+  return answerTopic(resolveTopics(question, null)[0], employee, data);
 }
 export function answerTopic(intent, employee, data) {
   const guide = employee ? "/resources" : "/documents";
@@ -137,10 +196,31 @@ export function answerTopic(intent, employee, data) {
 
   const task = (category) => data.tasks.find((t) => t.category === category);
   switch (intent) {
+    case "services":
+      return result(
+        services,
+        "https://whitecapteams.com/company-reference",
+        "About Whitecap",
+      );
+    case "process":
+      return result(
+        processOverview,
+        "https://whitecapteams.com/how-it-works",
+        "How hiring works",
+      );
+    case "incident":
+      return result(incident, guide, "Security guidance");
+    case "policy":
+      return result(
+        aiPolicy,
+        employee ? "/training" : guide,
+        employee ? "Review AI safety" : "AI permissions",
+      );
     case "next": {
       const order = employee
         ? ["training", "onboarding", "kickoff"]
         : ["brief"];
+      if (!order.some(task)) return fallback;
       const remaining = order.map(task).filter((t) => t && !t.done);
       if (!remaining.length)
         return result(
@@ -205,8 +285,7 @@ export function answerTopic(intent, employee, data) {
         ? result(
             (task("training").done
               ? "Lesson completed. "
-              : "Lesson pending. ") +
-              "Use only tools approved for the specific task and data. If permission is unclear, wait for explicit approval.",
+              : "Lesson pending. ") + aiPolicy,
             "/training",
             "View lesson",
           )
@@ -233,7 +312,9 @@ export function answerTopic(intent, employee, data) {
     }
     case "guides":
       return result(
-        "I can explain your next task, contact and schedule using the information available to your account.",
+        employee
+          ? "I can help you find your next task, schedule, kickoff, client contact and training. I can explain Whitecap’s services and AI permissions. I can’t grant access or send messages for you."
+          : "I can explain Whitecap’s services, the hiring process, your role brief, team and next steps. I can help you find your contact. I can’t approve recruitment or send messages for you.",
         guide,
         "Browse guides",
       );

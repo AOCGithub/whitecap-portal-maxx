@@ -57,3 +57,48 @@ test("CAP uses only enabled resources and allowlisted source links", () => {
   const url = "https://whitecapteams.com/company-reference";
   assert.equal(run(true, url).path, url);
 });
+
+import { resolveTopics, answerTopic } from "../app/guide.mjs";
+test("CAP explains its role and hiring process even after a provider mismatch", () => {
+  for (const role of [false, true]) {
+    for (const q of ["what can you do?", "How can CAP help me?", "Hello!"]) {
+      assert.deepEqual(resolveTopics(q, ["unknown"]), ["guides"]);
+      assert.match(answerFor(q, role, sample).text, /I can/);
+    }
+    const q =
+      "What services does Whitecap Teams offer and how does hiring work?";
+    for (const route of [null, ["unknown"], ["hiring"]]) {
+      const topics = resolveTopics(q, route);
+      assert.deepEqual(topics, ["services", "process"]);
+      const replies = topics.map((t) => answerTopic(t, role, sample));
+      assert.match(replies[0].text, /Philippines/);
+      assert.match(replies[1].text, /Discovery.*interviews.*kickoff/);
+      assert.doesNotMatch(JSON.stringify(replies), /Developer|Sam/);
+    }
+  }
+});
+test("Lesson status never replaces practical assessment and permission", () => {
+  for (const done of [true, false]) {
+    const data = { ...sample, tasks: [{ category: "training", done }] };
+    for (const question of [
+      "Can I use AI independently after completing the lesson?",
+      "Which AI tools can I use?",
+      "training",
+      "What if approval is blank?",
+    ]) {
+      const a = answerFor(question, true, data);
+      assert.match(a.text, /practical skills check/);
+      assert.match(a.text, /explicit approval/);
+      assert.match(a.text, /Blank permission means stop/);
+      assert.equal(a.path, "/training");
+    }
+  }
+  assert.match(
+    answerFor("Security incident", false, sample).text,
+    /both the client and Whitecap/,
+  );
+  assert.match(
+    answerFor("next", true, { ...sample, tasks: [] }).text,
+    /couldn’t verify/,
+  );
+});

@@ -1,7 +1,7 @@
 "use server";
 import { currentUser } from "./auth";
 import { routeCap } from "../scripts/cap.mjs";
-import { answerTopic, answerFor } from "./guide.mjs";
+import { answerTopic, resolveTopics } from "./guide.mjs";
 import * as store from "./persistent";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -118,13 +118,14 @@ export async function askCap(actor: string, question: string, useAI = false) {
           user,
         )
       : await loadWorkspace(user.actor);
-    const answers = topics
-      ? topics.map((topic) => answerTopic(topic, user.employee, data))
-      : [answerFor(question, user.employee, data)];
+    const selected: string[] = resolveTopics(question, topics);
+    const answers = selected.map((topic) =>
+      answerTopic(topic, user.employee, data),
+    );
     return {
       ...answers[0],
       extra: answers[1]?.text !== answers[0].text ? answers[1] : undefined,
-      ai: !!topics,
+      ai: !!topics && selected.join() === topics.join(),
     };
   } catch {
     return null;

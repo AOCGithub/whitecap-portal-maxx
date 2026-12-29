@@ -22,7 +22,9 @@ export function Cap({
   const questions = [
     "What should I do next?",
     employee ? "When is my kickoff?" : "What is my hiring status?",
-    employee ? "Which AI tools can I use?" : "Who manages daily work?",
+    employee
+      ? "Which AI tools can I use?"
+      : "What services does Whitecap offer and how does hiring work?",
   ];
   async function ask(value: string) {
     const question = value.trim();

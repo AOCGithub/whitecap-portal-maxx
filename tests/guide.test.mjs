@@ -102,3 +102,48 @@ test("Lesson status never replaces practical assessment and permission", () => {
     /couldn’t verify/,
   );
 });
+
+test("Prospective role authorization never uses the active seat or confirms a payment", () => {
+  for (const q of [
+    "Does reviewing my role brief authorize a paid search? What do I sign before recruitment?",
+    "Is the role brief enough to start sourcing?",
+    "What agreement do I sign for recruitment?",
+    "When does sourcing start?",
+  ]) {
+    for (const routed of [
+      null,
+      ["unknown"],
+      ["assignment", "discovery"],
+      ["hiring"],
+    ]) {
+      const topics = resolveTopics(q, routed);
+      assert.deepEqual(topics, ["discovery"]);
+      const client = answerTopic(topics[0], false, sample);
+      assert.match(client.text, /does not authorize recruitment or payment/);
+      assert.match(
+        client.text,
+        /Role Requirements & Recruitment Agreement.*invoiced deposit/,
+      );
+      assert.doesNotMatch(client.text, /Designer|9–5|\$/);
+      assert.equal(client.path, "/documents");
+      assert.equal(answerTopic(topics[0], true, sample).path, "/resources");
+    }
+  }
+});
+test("Blank permission is a policy question for both roles, including local mode", () => {
+  for (const q of [
+    "What if the AI permission field is blank?",
+    "The approval is missing.",
+    "What if approval is blank?",
+  ]) {
+    for (const routed of [null, ["unknown"], ["training"]]) {
+      const topics = resolveTopics(q, routed);
+      assert.deepEqual(topics, ["policy"]);
+      for (const employee of [true, false]) {
+        const answer = answerTopic(topics[0], employee, sample);
+        assert.match(answer.text, /Blank permission means stop/);
+        assert.equal(answer.path, employee ? "/training" : "/documents");
+      }
+    }
+  }
+});

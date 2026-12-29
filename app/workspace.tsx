@@ -24,7 +24,13 @@ import { Ocean } from "./ocean";
 
 import { Mark } from "./mark";
 import { submit } from "./actions";
-import { aiPolicy, incident, services, processOverview } from "./whitecap.mjs";
+import {
+  aiPolicy,
+  incident,
+  services,
+  processOverview,
+  recruitment,
+} from "./whitecap.mjs";
 import { Cap } from "./cap";
 import type { Data, Command } from "./model";
 import { navigation, href, type Section } from "./navigation";
@@ -325,10 +331,7 @@ export default function Workspace({
                   <>
                     {brief}
                     {progress}
-                    <p>
-                      Reviewing this brief does not authorize recruitment or
-                      payment.
-                    </p>
+                    <p>{recruitment}</p>
                     <button
                       className="primary"
                       disabled={pending || !role}
@@ -474,6 +477,12 @@ export default function Workspace({
                       <p>{services}</p>
                       <p>{processOverview}</p>
                     </section>
+                    {!employee && (
+                      <section>
+                        <b>Authorizing recruitment</b>
+                        <p>{recruitment}</p>
+                      </section>
+                    )}
                     <section>
                       <b>AI permissions</b>
                       <p>{aiPolicy}</p>

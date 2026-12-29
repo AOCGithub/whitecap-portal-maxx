@@ -1,4 +1,10 @@
-import { services, processOverview, aiPolicy, incident } from "./whitecap.mjs";
+import {
+  services,
+  processOverview,
+  aiPolicy,
+  incident,
+  recruitment,
+} from "./whitecap.mjs";
 // Local nearest-neighbour intent classifier. Examples contain no account records.
 // Model output selects a response template and cannot execute a command.
 const examples = {
@@ -23,6 +29,8 @@ const examples = {
   ],
   policy: [
     "AI permissions",
+    "AI permission field is blank",
+    "what if approval is blank",
     "can I use AI independently after completing the lesson",
     "practical skills check",
     "can AI send emails",
@@ -71,7 +79,6 @@ const examples = {
     "training",
     "where is my lesson",
     "can I use AI tools",
-    "what if approval is blank",
     "client data and AI safety",
     "is permission required",
   ],
@@ -88,6 +95,8 @@ const examples = {
     "how does recruitment work",
     "how do we start sourcing",
     "recruitment requirements",
+    "sign recruitment agreement",
+    "authorize a paid search",
   ],
   guides: [
     "where are my documents",
@@ -145,6 +154,28 @@ export function resolveTopics(question, routed) {
     .toLowerCase()
     .replace(/[?!.]+$/, "")
     .trim();
+  // Specific approval rules take priority over ambiguous model matches such as
+  // "assignment" for a question about a prospective role. No account lookup here.
+  const blank =
+    /\b(blank|empty|missing|unset|unfilled|unspecified|not filled in)\b/.test(
+      q,
+    );
+  const permission = /\b(permissions?|approvals?|ai use|ai tools?)\b/.test(q);
+  const search =
+    /\b(recruitment|recruiting|sourcing|paid search|candidate search|role brief|hiring agreement)\b/.test(
+      q,
+    );
+  const authorization =
+    /\b(sign|signed|signing|signature|authorize|authorise|authorizes|authorises|authorization|authorisation|deposit|agreement|start|trigger|before|pay|payment|enough)\b/.test(
+      q,
+    );
+  if (blank && permission) return ["policy"];
+  if (
+    search &&
+    authorization &&
+    !/\b(how much|refund|amount|price|cancel|cost|rate|fee)\b/.test(q)
+  )
+    return ["discovery"];
   if (
     /^(?:hi|hello|help|what can (?:you|cap) do(?: for me)?|how can (?:you|cap) help(?: me)?)$/.test(
       q,
@@ -293,7 +324,9 @@ export function answerTopic(intent, employee, data) {
     case "manage":
       return article("Who manages daily work?");
     case "discovery":
-      return employee ? fallback : article("What happens after discovery?");
+      return employee
+        ? fallback
+        : result(recruitment, "/documents", "Review recruitment steps");
     case "hiring": {
       const brief = task("brief");
       const seat = data.seats.find((s) => s.id === brief?.seat_id);

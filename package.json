@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "demo": "node scripts/demo.mjs"
   },
   "private": true,
   "engines": {
@@ -14,12 +15,14 @@
   },
   "dependencies": {
     "@fontsource-variable/manrope": "6.0.0",
+    "@supabase/supabase-js": "2.121.0",
     "lucide-react": "1.96.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",

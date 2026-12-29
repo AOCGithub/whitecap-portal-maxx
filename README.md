@@ -2,7 +2,7 @@
 
 Private development repository for Maxx’s independent [Whitecap portal build](https://tasks.hubstaff.com/app/t/20136944).
 
-**Status** — Next.js, TypeScript and Tailwind starter. The landing page is a development preview. Authentication, client and employee workspaces, messaging and CAP are pending. No external services are connected.
+**Step 2.2** — Interactive client and employee UI using fictional records. The preview toggle switches roles and clears local state. Messages stay in memory. CAP uses canned answers. Authentication, database policies, delivery and live AI are pending. Never enable this role toggle for real records.
 
 ## Run locally
 
@@ -19,7 +19,7 @@ Open http://localhost:3000. The preview works without environment variables.
 
 ## Next session
 
-1. Confirm Roeland’s approved Whitecap Supabase organization, schema, test accounts and access boundaries. Use synthetic fixtures while waiting.
+1. The maxx schema is private. Confirm test accounts and establish membership and assignment policies before connecting any data.
 2. Check the client workflow with Sarah and the employee training materials with Diana.
 3. Start with separate sign-in experiences and verify that unrelated client accounts cannot see each other’s records. Verify employee access against assignments.
 4. Connect the team view, onboarding and messaging. Limit CAP to authorized records and approved Whitecap information.

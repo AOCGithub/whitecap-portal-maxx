@@ -6,10 +6,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en">
-      <body className="bg-[#f5f8fa] text-[#102d43] antialiased">{children}</body>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }
